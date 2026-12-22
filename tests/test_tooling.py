@@ -1,8 +1,10 @@
 import json
 import os
+import re
 import shutil
 import subprocess
 from copy import deepcopy
+from xml.etree import ElementTree
 from zipfile import ZipFile
 
 import pytest
@@ -17,6 +19,7 @@ def source_tree(tmp_path):
         (tmp_path / filename).write_text("", encoding="utf-8")
     (tmp_path / "VERSION").write_text("2026-09-21\n", encoding="utf-8")
     (tmp_path / "server.py").write_text('print("service")\n', encoding="utf-8")
+    shutil.copytree(project.ROOT / "docs", tmp_path / "docs")
     return tmp_path
 
 
@@ -81,6 +84,46 @@ def test_build_checks_python_syntax(source_tree):
         project.build_archive(source_tree)
 
 
+@pytest.mark.parametrize("enabled", [True, False])
+def test_site_adsense_follows_settings(source_tree, enabled):
+    settings = {"adsense": {"enabled": enabled, "client": "ca-pub-1234567890123456"}}
+    (source_tree / "docs/site.json").write_text(json.dumps(settings), encoding="utf-8")
+
+    site = project.build_site(source_tree)
+
+    page = (site / "index.html").read_text(encoding="utf-8")
+    snippet = (
+        '<script async src="https://pagead2.googlesyndication.com/pagead/js/'
+        'adsbygoogle.js?client=ca-pub-1234567890123456" crossorigin="anonymous">'
+        "</script>"
+    )
+    assert page.count(snippet) == page.count("adsbygoogle.js") == int(enabled)
+
+
+@pytest.mark.parametrize(
+    "override", [{"enabled": "false"}, {"client": "pub-1234567890123456"}]
+)
+def test_site_rejects_invalid_adsense_settings(source_tree, override):
+    adsense = {"enabled": True, "client": "ca-pub-1234567890123456", **override}
+    (source_tree / "docs/site.json").write_text(
+        json.dumps({"adsense": adsense}), encoding="utf-8"
+    )
+
+    with pytest.raises(ValueError, match="docs/site.json"):
+        project.build_site(source_tree)
+
+
+def test_sitemap_lists_the_canonical_url(source_tree):
+    site = project.build_site(source_tree)
+
+    page = (site / "index.html").read_text(encoding="utf-8")
+    canonical = re.search(r'<link rel="canonical" href="([^"]+)"', page)[1]
+    sitemap = ElementTree.parse(site / "sitemap.xml")
+    namespace = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
+    assert [url.text for url in sitemap.iter(f"{namespace}loc")] == [canonical]
+    assert f'<meta property="og:url" content="{canonical}"' in page
+
+
 def test_coverage_passes_at_threshold(coverage_data):
     report, passed = project.coverage_report(coverage_data, 90)
 
@@ -142,6 +185,7 @@ def test_empty_report_is_rejected(coverage_data):
 def test_build_command(source_tree, capsys):
     assert project.main(["build"], root=source_tree) == 0
     assert "similarstring-2026-09-21.zip" in capsys.readouterr().out
+    assert (source_tree / "dist/site/index.html").is_file()
 
 
 @pytest.mark.parametrize("covered, expected_exit", [(9, 0), (8, 1)])

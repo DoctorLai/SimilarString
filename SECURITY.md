@@ -41,5 +41,6 @@ PR code is tested using `pull_request`, not a privileged `pull_request_target` c
 pinned to verified commit IDs and dependency updates are proposed through Dependabot. Quality jobs
 use read-only tokens. Only a separate coverage-comment publisher requests PR-comment write
 permission; it receives the report as job-output data and never checks out or executes PR code. Fork
-and Dependabot runs do not attempt comments. No workflow commits generated files to `main` or
-uploads coverage data to a third-party service.
+and Dependabot runs do not attempt comments. On `main`, a separate job with `pages: write` and
+`id-token: write` deploys the tutorial site to GitHub Pages without checking out code. No workflow
+commits generated files to `main` or uploads coverage data to a third-party service.

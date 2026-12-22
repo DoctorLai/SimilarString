@@ -3,6 +3,19 @@
 User-facing changes are recorded by snapshot date. This repository does not publish an npm package,
 PyPI distribution, or Chrome extension.
 
+## 2026-12-22
+
+### Added
+
+- A [tutorial](https://doctorlai.github.io/SimilarString/), deployed to GitHub Pages by CI, with
+  search metadata and a sitemap. It loads Google Analytics and Google AdSense;
+  [PRIVACY.md](PRIVACY.md) covers their cookies and how to opt out.
+
+### Fixed
+
+- The README links to DeepWiki as text because the badge image no longer loads.
+- The README's CPU installation command uses the minimum PyTorch version from `requirements.txt`.
+
 ## 2026-09-22
 
 ### Fixed

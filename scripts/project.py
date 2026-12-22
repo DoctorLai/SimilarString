@@ -1,6 +1,8 @@
 import argparse
 import json
 import os
+import re
+import shutil
 import tomllib
 from datetime import date
 from pathlib import Path
@@ -37,6 +39,32 @@ def build_archive(root=ROOT):
     with ZipFile(output, "w", compression=ZIP_DEFLATED) as archive:
         for filename in RUNTIME_FILES:
             archive.write(root / filename, arcname=filename)
+    return output
+
+
+def build_site(root=ROOT):
+    docs = root / "docs"
+    adsense = json.loads((docs / "site.json").read_text(encoding="utf-8"))["adsense"]
+    if not isinstance(adsense["enabled"], bool):
+        raise ValueError("docs/site.json: adsense.enabled must be true or false")
+    tag = ""
+    if adsense["enabled"]:
+        if not re.fullmatch(r"ca-pub-[0-9]{16}", adsense["client"]):
+            raise ValueError(
+                "docs/site.json: adsense.client must be ca-pub- followed by 16 digits"
+            )
+        tag = (
+            '<script async src="https://pagead2.googlesyndication.com/pagead/js/'
+            f'adsbygoogle.js?client={adsense["client"]}" crossorigin="anonymous">'
+            "</script>"
+        )
+    page = (docs / "index.html").read_text(encoding="utf-8")
+    output = root / "dist" / "site"
+    output.mkdir(parents=True, exist_ok=True)
+    (output / "index.html").write_text(
+        page.replace("<!-- ADSENSE -->", tag), encoding="utf-8"
+    )
+    shutil.copyfile(docs / "sitemap.xml", output / "sitemap.xml")
     return output
 
 
@@ -115,6 +143,7 @@ def main(argv=None, root=ROOT):
     args = parser.parse_args(argv)
     if args.command == "build":
         print(build_archive(root))
+        print(build_site(root))
         return 0
     config = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))
     threshold = config["tool"]["coverage"]["report"]["fail_under"]
