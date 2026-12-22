@@ -36,9 +36,10 @@ npm run check
 ```
 
 `check` runs formatting checks, Ruff, tests with branch coverage, independent 90% minimums for
-statements, functions, and branches, and the runtime ZIP build. Fix uncovered behavior with useful
-tests; do not lower the threshold or exclude executable paths to make a change pass. Tests live in
-[tests/test_server.py](tests/test_server.py) and [tests/test_tooling.py](tests/test_tooling.py).
+statements, functions, and branches, and the runtime ZIP and tutorial site builds. Fix uncovered
+behavior with useful tests; do not lower the threshold or exclude executable paths to make a change
+pass. Tests live in [tests/test_server.py](tests/test_server.py) and
+[tests/test_tooling.py](tests/test_tooling.py).
 
 For API, dependency, startup, or Docker changes, also run:
 
@@ -79,6 +80,15 @@ updated on reruns when token permissions allow. Quality jobs use read-only token
 publisher receives the report as data without checking out or executing PR code. Forks and
 Dependabot PRs use the summary only. No coverage reports are uploaded as artifacts or sent to an
 external coverage service.
+
+## Tutorial Site
+
+[docs/index.html](docs/index.html) is the source of the
+[tutorial](https://doctorlai.github.io/SimilarString/). `npm run build` writes the site to
+`dist/site/`, and CI deploys it to GitHub Pages when the quality jobs pass on `main`.
+
+[docs/site.json](docs/site.json) configures Google AdSense. Set `adsense.enabled` to `false` to
+remove ads, or change `adsense.client` to use another publisher ID.
 
 ## Snapshot Versions
 

@@ -1,7 +1,8 @@
 # Privacy
 
-This document describes the SimilarString source application. It does not describe a public hosted
-service or override the policies of whoever deploys it. Last updated: 2026-09-21.
+This document describes the SimilarString source application and its
+[tutorial site](#tutorial-site). It does not describe a public hosted API or override the policies
+of whoever deploys the application. Last updated: 2026-12-22.
 
 ## Submitted Text
 
@@ -39,6 +40,25 @@ a score.
 The application has no browser interface, cookies, localStorage, analytics, or advertising code.
 Repository badges, GitHub, and DeepWiki are external documentation services with their own policies.
 CI coverage summaries contain source filenames and test coverage counts, not live API request data.
+
+## Tutorial Site
+
+The [tutorial](https://doctorlai.github.io/SimilarString/) is a static page on GitHub Pages,
+separate from the application. GitHub handles requests under its
+[privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
+The page also loads two Google services, which receive your IP address, browser details, and the
+page address:
+
+- **Google Analytics** uses cookies to count visits. Opt out with the
+  [Google Analytics opt-out add-on](https://tools.google.com/dlpage/gaoptout).
+- **Google AdSense** shows ads. Third-party vendors, including Google, use cookies to serve ads
+  based on your prior visits to this and other websites. Google's advertising cookies enable it and
+  its partners to serve ads based on those visits. Opt out of personalized advertising in
+  [Google Ads Settings](https://adssettings.google.com/), or opt out of some third-party vendors'
+  use of these cookies at [www.aboutads.info](https://www.aboutads.info/choices/).
+
+See
+[how Google uses information from sites that use its services](https://policies.google.com/technologies/partner-sites).
 
 ## Contact
 

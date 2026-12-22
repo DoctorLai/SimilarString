@@ -60,6 +60,28 @@ jobs:
           script: |
             const fs = require('node:fs');
             core.setOutput('report', fs.readFileSync('coverage/report.md', 'utf8'));
+      - name: Upload tutorial site
+        if: github.ref == 'refs/heads/main' && matrix.python-version == '3.12'
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf
+        with:
+          path: dist/site
+
+  pages:
+    name: Deploy tutorial site
+    if: github.ref == 'refs/heads/main'
+    needs: quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346
 
   coverage-comment:
     name: PR coverage comment

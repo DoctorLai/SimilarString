@@ -16,11 +16,13 @@
 [![Repository size](https://img.shields.io/github/repo-size/DoctorLai/SimilarString)](https://github.com/DoctorLai/SimilarString)
 [![Top language](https://img.shields.io/github/languages/top/DoctorLai/SimilarString)](https://github.com/DoctorLai/SimilarString)
 [![Privacy](https://img.shields.io/badge/privacy-self--hosted-18794E)](PRIVACY.md)
-[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/DoctorLai/SimilarString)
 
 A self-hosted HTTP API for comparing the meaning of two sentences. SimilarString runs a
 SentenceTransformer locally and returns cosine similarity, using Flask and Gunicorn. Use it for
 paraphrase checks, duplicate detection, or comparing short text in an existing application.
+
+[Tutorial](https://doctorlai.github.io/SimilarString/) ·
+[Ask DeepWiki](https://deepwiki.com/DoctorLai/SimilarString)
 
 The current snapshot version is in [VERSION](VERSION); changes are recorded in
 [CHANGELOG.md](CHANGELOG.md). There is no browser UI, Chrome extension, or hosted public API.
@@ -144,7 +146,7 @@ Use Python 3.12 or 3.13. On Linux/macOS, for a CPU installation:
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install --index-url https://download.pytorch.org/whl/cpu 'torch>=2.6,<3'
+python -m pip install --index-url https://download.pytorch.org/whl/cpu 'torch>=2.15.0,<3'
 python -m pip install -r requirements.txt
 python server.py
 ```
@@ -180,7 +182,7 @@ npm run check
 | `npm run lint:fix`             | Apply Ruff's supported automatic fixes                                     |
 | `npm test`                     | Run deterministic unit tests without downloading a model                   |
 | `npm run coverage`             | Run tests and require at least 90% for statements, functions, and branches |
-| `npm run build`                | Validate Python syntax and create a runtime source ZIP under `dist/`       |
+| `npm run build`                | Check Python syntax; write the runtime ZIP and tutorial site to `dist/`    |
 | `npm run check` / `npm run ci` | Check formatting, lint, coverage, and the runtime build                    |
 | `npm run test:integration`     | Build and test Docker and Compose with the actual model                    |
 

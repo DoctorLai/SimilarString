@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SimilarString tutorial: self-hosted sentence similarity API</title>
+    <meta
+      name="description"
+      content="Run a self-hosted sentence similarity API with Docker, compare two sentences with curl, and rank the closest matches from Python by cosine similarity."
+    />
+    <meta
+      name="keywords"
+      content="sentence similarity API, semantic textual similarity, cosine similarity, SentenceTransformers, paraphrase detection, duplicate detection, self-hosted, Docker, Python"
+    />
+    <link rel="canonical" href="https://doctorlai.github.io/SimilarString/" />
+    <meta property="og:type" content="website" />
+    <meta
+      property="og:title"
+      content="SimilarString tutorial: self-hosted sentence similarity API"
+    />
+    <meta
+      property="og:description"
+      content="Run a self-hosted sentence similarity API with Docker, compare two sentences with curl, and rank the closest matches from Python by cosine similarity."
+    />
+    <meta property="og:url" content="https://doctorlai.github.io/SimilarString/" />
+    <meta name="twitter:card" content="summary" />
+    <script async src="https://doctorlai.github.io/ga.js"></script>
+    <!-- ADSENSE -->
+    <style>
+      :root {
+        color-scheme: light dark;
+        --surface: #f6f8fa;
+        --link: #0645ad;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --surface: #252932;
+          --link: #ffde59;
+        }
+      }
+
+      body {
+        font:
+          1rem / 1.65 system-ui,
+          sans-serif;
+        max-width: 48rem;
+        margin: 2rem auto;
+        padding: 0 1rem;
+      }
+
+      h1,
+      h2 {
+        line-height: 1.2;
+      }
+
+      a,
+      a:visited {
+        color: var(--link);
+      }
+
+      pre {
+        background: var(--surface);
+        border-radius: 0.35rem;
+        overflow-x: auto;
+        padding: 0.75rem 1rem;
+      }
+
+      footer {
+        border-top: 1px solid;
+        margin-top: 2rem;
+        padding-top: 1rem;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>SimilarString tutorial</h1>
+      <p>
+        SimilarString is a self-hosted HTTP API that scores how close two sentences are in meaning.
+        Start it with Docker, compare two sentences with curl, then use Python to find the FAQ entry
+        closest to a question. The model runs inside the container, so your text is not sent to a
+        hosted inference service.
+      </p>
+      <p>
+        <a href="https://github.com/DoctorLai/SimilarString">Source code</a>
+        ·
+        <a href="https://github.com/DoctorLai/SimilarString#api">API reference</a>
+        ·
+        <a href="https://github.com/DoctorLai/SimilarString#configuration">Configuration</a>
+      </p>
+    </header>
+    <main>
+      <h2>1. Start the API</h2>
+      <p>
+        You need Git, Docker, and curl. In a Linux or macOS shell, build the image and start a
+        container:
+      </p>
+      <pre><code>git clone https://github.com/DoctorLai/SimilarString.git
+cd SimilarString
+docker build -t similarstring .
+docker run --rm --name similarstring -p 127.0.0.1:5000:5000 similarstring</code></pre>
+      <p>
+        Leave it running. Each new container downloads its model from Hugging Face, and requests
+        fail until the model has loaded. In a second terminal, repeat this command until it prints
+        <code>"status":"ok"</code>:
+      </p>
+      <pre><code>curl --fail http://127.0.0.1:5000/health</code></pre>
+
+      <h2>2. Compare two sentences</h2>
+      <p>Send the sentences as <code>s1</code> and <code>s2</code> in a JSON object:</p>
+      <pre><code>curl --header 'Content-Type: application/json' \
+    --data '{"s1":"How do I reset my password?","s2":"I forgot my login details"}' \
+    http://127.0.0.1:5000/</code></pre>
+      <p>The response repeats both sentences and adds a score:</p>
+      <pre><code>{"s1":"How do I reset my password?","s2":"I forgot my login details","score":0.5461843609809875,"status":"success"}</code></pre>
+      <p>
+        Change <code>s2</code> to <code>Where is my order?</code> and the score drops to about 0.09.
+      </p>
+
+      <h2>3. Read the score</h2>
+      <p>
+        The model turns each sentence into a vector called an embedding. The score is the cosine
+        similarity of the two vectors: it ranges from about -1 to 1, and a higher score means closer
+        meaning. It is not a percentage or a probability. The score that separates a match from a
+        non-match depends on your text, so try pairs from your own data before you choose a
+        threshold.
+      </p>
+
+      <h2>4. Find the closest match from Python</h2>
+      <p>Save this as <code>match.py</code>. It uses only the Python standard library:</p>
+      <pre><code>import json
+from urllib.request import Request, urlopen
+
+
+def similarity(s1, s2):
+    body = json.dumps({"s1": s1, "s2": s2}).encode()
+    headers = {"Content-Type": "application/json"}
+    with urlopen(Request("http://127.0.0.1:5000/", body, headers)) as response:
+        return json.load(response)["score"]
+
+
+question = "I forgot my login details"
+faq = [
+    "Where is my order?",
+    "How do I reset my password?",
+    "How do I close my account?",
+]
+scores = {entry: similarity(question, entry) for entry in faq}
+for entry in sorted(faq, key=scores.get, reverse=True):
+    print(f"{scores[entry]:.2f}  {entry}")</code></pre>
+      <p>Run <code>python3 match.py</code> to list the closest entry first:</p>
+      <pre><code>0.55  How do I reset my password?
+0.33  How do I close my account?
+0.11  Where is my order?</code></pre>
+
+      <h2>5. Use another language</h2>
+      <p>
+        The default model, <code>paraphrase-MiniLM-L6-v2</code>, targets English. For other
+        languages, set <code>model.name</code> in <code>config.yaml</code> to a multilingual model
+        such as <code>paraphrase-multilingual-MiniLM-L12-v2</code>. The image contains a copy of
+        <code>config.yaml</code>, so press Ctrl+C to stop the container, then repeat the
+        <code>docker build</code> and <code>docker run</code> commands.
+      </p>
+
+      <h2>Before you expose the API</h2>
+      <p>
+        The API has no authentication, TLS, or rate limiting. The <code>docker run</code> command
+        above makes it reachable only from your own machine. Read the
+        <a
+          href="https://github.com/DoctorLai/SimilarString/blob/main/SECURITY.md#deployment-boundaries"
+          >deployment precautions</a
+        >
+        before you change that.
+      </p>
+    </main>
+    <footer>
+      <p>
+        This page uses Google Analytics and may show Google AdSense ads. Both use cookies.
+        <a href="https://github.com/DoctorLai/SimilarString/blob/main/PRIVACY.md#tutorial-site"
+          >Privacy policy</a
+        >
+        ·
+        <a href="https://adssettings.google.com/">Opt out of personalized ads</a>
+      </p>
+      <p>
+        <a href="https://github.com/DoctorLai/SimilarString/blob/main/SUPPORT.md">Get help</a>
+      </p>
+    </footer>
+  </body>
+</html>
